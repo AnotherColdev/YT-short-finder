@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHORTFINDER // EXTRACCIÓN DE TENDENCIAS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Cpath d='M18 32 H34 L26 40 V60 L34 68 H18 Z M82 32 H66 L74 40 V60 L66 68 H82 Z' fill='%23fff'/%3E%3Ccircle cx='50' cy='50' r='11' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M36 36 L42 42 M64 36 L58 42 M36 64 L42 58 M64 64 L58 58' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="dotWaveCanvas" class="bg-wave-canvas" aria-hidden="true"></canvas>
+
+  <!-- CABECERA INSTITUCIONAL -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M16 30 H34 L25 39 V61 L34 70 H16 Z" fill="#ffffff" />
+        <path d="M84 30 H66 L75 39 V61 L66 70 H84 Z" fill="#ffffff" />
+        <circle cx="50" cy="50" r="11.5" fill="none" stroke="#ffffff" stroke-width="5.5" />
+        <line x1="35" y1="35" x2="42" y2="42" stroke="#ffffff" stroke-width="5.5" />
+        <line x1="65" y1="35" x2="58" y2="42" stroke="#ffffff" stroke-width="5.5" />
+        <line x1="35" y1="65" x2="42" y2="58" stroke="#ffffff" stroke-width="5.5" />
+        <line x1="65" y1="65" x2="58" y2="58" stroke="#ffffff" stroke-width="5.5" />
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">YTShortFinder</span>
+        <span class="brand-sub">By AnotherColdev // V1.0</span>
+      </div>
+    </div>
+
+    <div class="session-controls" id="sessionControls" hidden>
+      <span class="status-dot"></span>
+      <span class="session-label" id="sessionBadge">AUTORIZADO</span>
+      <button type="button" class="btn-ghost" id="btnLogout">[ CERRAR SESIÓN ]</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VISTA 1: PUERTA DE ACCESO (TOKEN) -->
+    <section class="gate-panel" id="authGate">
+      <div class="panel-header">
+        <span>// VERIFICACIÓN DE CREDENCIAL</span>
+        <span>ACCESO RESTRINGIDO</span>
+      </div>
+      <div class="gate-body">
+        <p class="gate-desc">
+          Sistema privado de análisis de rendimiento en YouTube Shorts. Ingrese su clave de autorización para habilitar el módulo de consulta.
+        </p>
+        <form id="authForm" class="auth-form">
+          <div class="input-group">
+            <label for="tokenInput">CLAVE DE ACCESO</label>
+            <input
+              type="password"
+              id="tokenInput"
+              placeholder="••••••••••••"
+              autocomplete="off"
+              required
+            />
+          </div>
+          <button type="submit" class="btn-primary">[ VALIDAR ACCESO ]</button>
+        </form>
+        <p class="error-msg" id="authError" hidden></p>
+      </div>
+    </section>
+
+    <!-- VISTA 2: CONSOLA DE EXTRACCIÓN -->
+    <section class="workspace" id="workspace" hidden>
+      <form id="searchForm" class="control-panel">
+        <div class="panel-header">
+          <span>// PARÁMETROS DE EXTRACCIÓN</span>
+          <span id="windowBadge">VENTANA: ÚLTIMOS 2 DÍAS</span>
+        </div>
+
+        <div class="control-grid">
+          <!-- CAMPO DE TEMA -->
+          <div class="search-inputs-row">
+            <div class="input-group tema-group">
+              <label for="temaInput">TEMA O PALABRA CLAVE <span class="muted">(VACÍO = GLOBAL)</span></label>
+              <input
+                type="text"
+                id="temaInput"
+                placeholder="Ej: GTA VI, Inteligencia Artificial, Curiosidades..."
+                autocomplete="off"
+              />
+            </div>
+          
+            <div class="input-group days-group">
+              <label for="diasInput">VENTANA (DÍAS) <span class="muted">(1–30)</span></label>
+              <input
+                type="number"
+                id="diasInput"
+                min="1"
+                max="30"
+                value="2"
+                required
+              />
+            </div>
+          </div>
+
+          <!-- INTERRUPTORES DE FILTRO -->
+          <div class="toggles-group">
+            <label class="toggle-box" title="Filtra estrictamente formato vertical">
+              <input type="checkbox" id="chkSoloShorts" checked />
+              <span class="toggle-indicator"></span>
+              <span class="toggle-text">
+                <strong>SOLO SHORTS VERTICALES</strong>
+                <small>Desmarcar para incluir videos &lt; 3 min</small>
+              </span>
+            </label>
+
+            <label class="toggle-box" title="Descarta videos configurados o redactados en inglés">
+              <input type="checkbox" id="chkSoloEspanol" />
+              <span class="toggle-indicator"></span>
+              <span class="toggle-text">
+                <strong>ESTRICTO ESPAÑOL</strong>
+                <small>Filtra metadatos y audio en español</small>
+              </span>
+            </label>
+
+            <label class="toggle-box" title="Cambia región a Estados Unidos e idioma inglés">
+              <input type="checkbox" id="chkMercadoEn" />
+              <span class="toggle-indicator"></span>
+              <span class="toggle-text">
+                <strong>MERCADO US / INGLÉS</strong>
+                <small>Prioriza audiencia estadounidense</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="control-footer">
+          <span class="hint-text" id="quotaHint">SISTEMA LISTO.</span>
+          <button type="submit" class="btn-primary" id="btnSearch">
+            [ EJECUTAR ANÁLISIS ]
+          </button>
+        </div>
+      </form>
+
+      <!-- BÚSQUEDAS RECIENTES DEL USUARIO (ÚLTIMAS 3) -->
+      <div class="recent-bar" id="recentBar" hidden>
+        <span class="recent-label">// BÚSQUEDAS RECIENTES:</span>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+
+      <!-- BARRA DE ESTADO / TELEMETRÍA -->
+      <div class="telemetry-bar" id="telemetryBar" hidden>
+        <div class="telemetry-items" id="telemetryInfo"></div>
+        <button type="button" class="btn-secondary" id="btnDownloadTxt">
+          [ DESCARGAR REPORTE .TXT ]
+        </button>
+      </div>
+
+      <!-- ESTADO DE CARGA -->
+      <div class="loader-box" id="loaderBox" hidden>
+        <div class="scanner-line"></div>
+        <p>ESCANEANDO ÍNDICES Y VALIDANDO FORMATO VERTICAL...</p>
+      </div>
+
+      <!-- ERRORES DE CONSULTA -->
+      <div class="alert-box" id="searchError" hidden></div>
+
+      <!-- GUÍA OPERATIVA INICIAL (SE MUESTRA SIEMPRE AL INGRESAR) -->
+      <section class="guide-panel" id="usageGuide">
+        <div class="panel-header">
+          <span>// MANUAL OPERATIVO DEL MÓDULO</span>
+          <span>ESTADO: EN ESPERA DE PARÁMETROS</span>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-block">
+            <span class="guide-step">[ 01 // ALCANCE DE BÚSQUEDA ]</span>
+            <h3>GLOBAL VS. NICHO ESPECÍFICO</h3>
+            <p>
+              Deja el campo <strong>TEMA</strong> vacío para escanear los videos cortos más virales en general en el rango configurado, o escribe una palabra clave (ej. <em>GTA VI</em>, <em>IA</em>) para aislar un nicho.
+            </p>
+          </div>
+
+          <div class="guide-block">
+            <span class="guide-step">[ 02 // FILTROS DE EXTRACCIÓN ]</span>
+            <h3>CONTROL DE FORMATO Y REGIÓN</h3>
+            <p>
+              <strong>Solo Shorts:</strong> Valida que el video sea vertical nativo.<br />
+              <strong>Estricto Español:</strong> Descarta contenido en inglés.<br />
+              <strong>Mercado US:</strong> Prioriza audiencia angloparlante (mayor RPM).
+            </p>
+          </div>
+
+          <div class="guide-block">
+            <span class="guide-step">[ 03 // CRITERIO DE SELECCIÓN ]</span>
+            <h3>ÍNDICE DE ENGAGEMENT COMPUESTO</h3>
+            <p>
+              El sistema no ordena solo por vistas: calcula el equilibrio entre alcance, <strong>likes</strong> y <strong>comentarios (peso x3)</strong> para detectar formatos con alta retención y debate.
+            </p>
+          </div>
+
+          <div class="guide-block">
+            <span class="guide-step">[ 04 // EXPORTACIÓN Y CACHÉ ]</span>
+            <h3>REPORTE TÉCNICO .TXT</h3>
+            <p>
+              Tras ejecutar el análisis podrás abrir cada video, copiar sus etiquetas o descargar un reporte completo en texto plano. Las búsquedas repetidas responden al instante desde caché sin gastar cuota.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRILLA DE RESULTADOS (TOP 4) -->
+      <div class="results-grid" id="resultsGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>OPERADO POR ANOTHERCOLDEV</span>
+    <span>INTERFAZ DE ANÁLISIS CERRADO</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
